@@ -45,17 +45,17 @@ class ContactController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-        'name' => 'required|min:3',
-        'email' => 'required|email',
-        'phone' => 'required',
-        'group_id' => 'nullable|exists:groups,id'
-    ]);
+        $validated = $request->validate([
+            'name' => 'required|string|min:3',
+            'email' => 'required|email',
+            'phone' => 'required',
+            'group_id' => 'nullable|integer|exists:groups,id'
+        ]);
 
-    Contact::create($request->all());
+        Contact::create($validated);
 
-    return redirect()->route('contacts.index')
-        ->with('success', 'Contact created successfully');
+        return redirect()->route('contacts.index')
+            ->with('success', 'Contact created successfully');
     }
 
     /**
@@ -71,7 +71,9 @@ class ContactController extends Controller
      */
     public function edit(Contact $contact)
     {
-        return view('contacts.edit', compact('contact'));
+        $groups = Group::all();
+
+        return view('contacts.edit', compact('contact', 'groups'));
     }
 
     /**
@@ -79,16 +81,17 @@ class ContactController extends Controller
      */
     public function update(Request $request, Contact $contact)
     {
-        $request->validate([
-        'name' => 'required|min:3',
-        'email' => 'required|email',
-        'phone' => 'required'
-    ]);
+        $validated = $request->validate([
+            'name' => 'required|string|min:3',
+            'email' => 'required|email',
+            'phone' => 'required',
+            'group_id' => 'nullable|integer|exists:groups,id'
+        ]);
 
-    $contact->update($request->all());
+        $contact->update($validated);
 
-    return redirect()->route('contacts.index')
-        ->with('success', 'Contact updated successfully');
+        return redirect()->route('contacts.index')
+            ->with('success', 'Contact updated successfully');
     }
 
     /**
