@@ -19,7 +19,7 @@ COPY . .
 COPY --from=frontend /app/public/build public/build
 ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync
 RUN mkdir -p storage/framework/cache/data storage/framework/views storage/framework/sessions storage/logs storage/app/private bootstrap/cache \
-    && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction \
+    && COMPOSER_PROCESS_TIMEOUT=900 COMPOSER_MAX_PARALLEL_PROCESSES=3 COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache
 EXPOSE 80
 CMD ["sh","docker/start.sh"]
