@@ -7,56 +7,46 @@ use Illuminate\Http\Request;
 
 class GroupController extends Controller
 {
+    private function owned(string $id)
+    {
+        return Group::where('user_id', auth()->id())->findOrFail($id);
+    }
+
     public function index()
     {
-        $groups = Group::all();
+        $groups = Group::where('user_id', auth()->id())->withCount('contacts')->orderBy('name')->paginate(20);
+
         return view('groups.index', compact('groups'));
     }
 
     public function create()
     {
-        return view('groups.create');
+        return view('groups.create', ['group' => new Group]);
+    }
+
+    public function edit(string $group)
+    {
+        return view('groups.create', ['group' => $this->owned($group)]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required'
-        ]);
+        Group::create($request->validate(['name' => 'required|string|max:150']) + ['user_id' => auth()->id()]);
 
-        Group::create($request->all());
-
-        return redirect()->route('groups.index')
-            ->with('success', 'Group created successfully.');
+        return redirect()->route('groups.index');
     }
 
-    public function show(Group $group)
+    public function update(Request $request, string $group)
     {
-        //
+        $this->owned($group)->update($request->validate(['name' => 'required|string|max:150']));
+
+        return redirect()->route('groups.index');
     }
 
-    public function edit(Group $group)
+    public function destroy(string $group)
     {
-        return view('groups.edit', compact('group'));
-    }
+        $this->owned($group)->delete();
 
-    public function update(Request $request, Group $group)
-    {
-        $request->validate([
-            'name' => 'required|min:3'
-        ]);
-
-        $group->update($request->all());
-
-        return redirect()->route('groups.index')
-            ->with('success', 'Group updated successfully.');
-    }
-
-    public function destroy(Group $group)
-    {
-        $group->delete();
-
-        return redirect()->route('groups.index')
-            ->with('success', 'Group deleted successfully.');
+        return redirect()->route('groups.index')->with('success', 'Groupe supprimé. Les contacts sont conservés.');
     }
 }

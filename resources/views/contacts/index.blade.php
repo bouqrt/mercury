@@ -1,103 +1,33 @@
 @extends('layouts.app')
-
+@section('title','Contacts')
 @section('content')
-
-<div class="top-bar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;">
-    <h1>
-        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="#77317e">
-        </svg>
-        Contacts
-    </h1>
-
-    <a href="{{ route('contacts.create') }}" class="btn btn-primary">
-        Add New
-    </a>
+<div class="line"><h1>Contacts</h1>
+@if(!config('mercury.demo'))<a class="btn" href="/contacts/create">+ Nouveau contact</a>@endif
 </div>
-
-<form method="GET" action="{{ route('contacts.index') }}" class="search-bar" style="margin-bottom:30px;">
-    <div style="display:flex;gap:10px;">
-        <input
-            type="text"
-            name="search"
-            placeholder="Who are you looking for?"
-            value="{{ request('search') }}"
-        >
-
-        <select name="group_id">
-            <option value="">All groups</option>
-            @foreach($groups as $group)
-                <option value="{{ $group->id }}"
-                    {{ request('group_id') == $group->id ? 'selected' : '' }}>
-                    {{ $group->name }}
-                </option>
-            @endforeach
-        </select>
-
-        <button class="btn btn-primary">
-            <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="-0.5 0 41 41">
-            </svg>
-        </button>
-    </div>
+<div class="stats"><div><small>Répertoire</small><strong>{{ $total }}</strong></div><div><small>Favoris</small><strong>{{ $favorites }}</strong></div><div><small>Groupes</small><strong>{{ $groups->count() }}</strong></div></div>
+<section>
+<form class="filters">
+<label>Recherche<input name="search" type="search" placeholder="Nom, société, téléphone…" value="{{ request('search') }}"></label>
+<label>Groupe<select name="group_id"><option value="">Tous</option>
+@foreach($groups as $group)<option value="{{ $group->id }}" @selected(request('group_id')==$group->id)>{{ $group->name }}</option>@endforeach
+</select></label>
+<label>Tri<select name="sort">
+@foreach(['recent'=>'Ajout récent','name'=>'Nom','company'=>'Société'] as $sort=>$label)<option value="{{ $sort }}" @selected(request('sort')===$sort)>{{ $label }}</option>@endforeach
+</select></label>
+@if(request()->boolean('favorite'))<input type="hidden" name="favorite" value="1">@endif
+<button>Rechercher</button><a href="/contacts">Effacer</a>
 </form>
-
-@if($contacts->count())
-    @foreach($contacts as $index => $contact)
-        <div class="contact-card" style="animation-delay: {{ $index * 0.1 }}s">
-
-            <div class="contact-info">
-                <strong style="font-size:1.2rem;color:#5a189a;">
-                    {{ $contact->name }}
-                </strong><br>
-
-                {{-- email SVG --}}
-                <span style="opacity:.7;">
-                    <svg width="15" height="15" xmlns="http://www.w3.org/2000/svg" viewBox="0 -0.5 41 41">
-                    </svg>
-                    {{ $contact->email }}
-                </span><br>
-
-                {{-- phone SVG --}}
-                <span style="opacity:.7;">
-                    <svg width="15" height="15" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-                    </svg>
-                    {{ $contact->phone ?? 'Private' }}
-                </span><br>
-
-                {{-- GROUP --}}
-                @if($contact->group)
-                    <span style="background:#ffc8dd;color:#5a189a;padding:4px 10px;border-radius:999px;font-size:12px;">
-                        {{ $contact->group->name }}
-                    </span>
-                @else
-                    <span style="color:#aaa;font-size:12px;">
-                        No group
-                    </span>
-                @endif
-            </div>
-
-            <div class="contact-actions">
-                {{-- edit SVG --}}
-                <a href="{{ route('contacts.edit', $contact) }}" class="btn" style="background:#e2e2ff;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24">
-                    </svg>
-                </a>
-
-                <form action="{{ route('contacts.destroy', $contact) }}" method="POST">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-danger">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 26 26">
-                        </svg>
-                    </button>
-                </form>
-            </div>
-
-        </div>
-    @endforeach
-@else
-    <p style="text-align:center;font-size:1.2rem;margin-top:50px;">
-        No one here yet! 🎀
-    </p>
+<div class="tablehead"><span>Nom</span><span>Adresse e-mail</span><span>Société</span><span>Groupe</span></div>
+@forelse($contacts as $contact)
+<article class="contact"><a href="{{ route('contacts.show',$contact) }}">@if($contact->favorite)<span aria-label="Favori">★</span> @endif{{ $contact->name }}</a>
+<span>{{ $contact->email }}</span><span>{{ $contact->company?:'—' }}</span><span><b class="chip">{{ $contact->group?->name??'Sans groupe' }}</b></span></article>
+@empty<p>Aucun contact à afficher. <a href="/contacts">Voir le répertoire</a></p>@endforelse
+@include('paging',['items'=>$contacts])
+</section>
+<section><details><summary>Importer ou exporter des contacts</summary>
+<p>Fichier CSV au format name;email;phone;company;group. Les notes restent privées.</p><a href="/export">Exporter au format CSV</a>
+@if(!config('mercury.demo'))
+<form class="filters" method="post" action="/import" enctype="multipart/form-data">@csrf<label>Fichier CSV · 500 lignes maximum<input type="file" accept=".csv" required name="file"></label><button>Importer</button></form>
 @endif
-
+</details></section>
 @endsection

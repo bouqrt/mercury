@@ -1,29 +1,12 @@
 @extends('layouts.app')
-
+@section('title','Groupes')
 @section('content')
-<h1>Groups</h1>
-
-<a href="{{ route('groups.create') }}" class="btn btn-primary">➕ Add Group</a>
-
-<br><br>
-
-@foreach($groups as $group)
-    <div class="group-item">
-        <span class="group-badge">{{ $group->name }}</span>
-
-        <div>
-            <a href="{{ route('groups.edit', $group) }}" class="btn btn-secondary">✏️</a>
-
-            <form action="{{ route('groups.destroy', $group) }}" method="POST" style="display:inline">
-                @csrf
-                @method('DELETE')
-                <button class="btn btn-danger">🗑️</button>
-            </form>
-        </div>
-    </div>
-@endforeach
-
-@if($groups->isEmpty())
-    <p class="empty">No groups yet 🎀</p>
-@endif
+<div class="line"><h1>Groupes</h1>@if(!config('mercury.demo'))<a href="/groups/create" class="btn">Nouveau groupe</a>@endif</div>
+<section>
+@forelse($groups as $item)
+<article class="line"><a href="{{ route('contacts.index',['group_id'=>$item->id]) }}">{{ $item->name }} · {{ $item->contacts_count }}</a>
+@if(!config('mercury.demo'))<a href="{{ route('groups.edit',$item) }}">Modifier</a>@endif</article>
+@empty<p>Créez un groupe pour organiser vos contacts.</p>@endforelse
+@include('paging',['items'=>$groups])
+</section>
 @endsection
